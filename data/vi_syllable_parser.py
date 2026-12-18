@@ -1,5 +1,7 @@
 import re
+import json
 import unicodedata
+from pathlib import Path
 from dataclasses import dataclass
 
 # Bảng ánh xạ nguyên âm có dấu -> (nguyên âm gốc, tone_id)
@@ -128,3 +130,37 @@ class VietnameseSyllableTokenizer:
             "rhyme_ids": rhyme_ids,
             "tone_ids": tone_ids,
         }
+
+    def freeze(self) -> None:
+        """Khóa bảng từ vựng: từ vựng mới ngoài vocab sẽ rơi về <UNK>."""
+        self.vocab_size = len(self.syl_to_id)
+        self.n_onsets = max(0, len(self.onset_to_id) - 1)
+        self.n_rhymes = max(0, len(self.rhyme_to_id) - 1)
+
+    def save_vocab(self, path: str | Path) -> None:
+        payload = {
+            "vocab_size": self.vocab_size,
+            "n_onsets": self.n_onsets,
+            "n_rhymes": self.n_rhymes,
+            "syl_to_id": self.syl_to_id,
+            "onset_to_id": self.onset_to_id,
+            "rhyme_to_id": self.rhyme_to_id,
+        }
+        out = Path(path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    @classmethod
+    def load_vocab(cls, path: str | Path, freeze_after_load: bool = True) -> "VietnameseSyllableTokenizer":
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        tok = cls(
+            vocab_size=int(data["vocab_size"]),
+            n_onsets=int(data["n_onsets"]),
+            n_rhymes=int(data["n_rhymes"]),
+        )
+        tok.syl_to_id = {k: int(v) for k, v in data["syl_to_id"].items()}
+        tok.onset_to_id = {k: int(v) for k, v in data["onset_to_id"].items()}
+        tok.rhyme_to_id = {k: int(v) for k, v in data["rhyme_to_id"].items()}
+        if freeze_after_load:
+            tok.freeze()
+        return tok
