@@ -139,7 +139,8 @@ def build_chunk_mask(
     chunk_valid = (diff >= 0) & (diff <= left_chunks)
 
     pad_valid = idx.unsqueeze(0) < lengths.unsqueeze(1)  # (B, T)
-    mask = chunk_valid.unsqueeze(0) & pad_valid.unsqueeze(1) & pad_valid.unsqueeze(2)
+    eye = torch.eye(seq_len, dtype=torch.bool, device=device).unsqueeze(0)
+    mask = (chunk_valid.unsqueeze(0) & pad_valid.unsqueeze(1)) | eye
     return mask.unsqueeze(1)  # (B, 1, T, T)
 
 
