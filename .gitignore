@@ -1,0 +1,7 @@
+# .gitignore
+__pycache__/
+*.pyc
+ckpt_*/
+test_ckpt_cache/
+*.tar.gz
+*.wav
